@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>N14L18.Core</RootNamespace>
+    <AssemblyName>N14L18.Core</AssemblyName>
+  </PropertyGroup>
+</Project>

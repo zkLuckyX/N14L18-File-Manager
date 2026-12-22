@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:id="@+id/action_search" android:icon="@drawable/ic_search" android:title="Search" app:showAsAction="always" />
+    <item android:id="@+id/action_view_mode" android:icon="@drawable/ic_view_grid" android:title="Toggle View" app:showAsAction="always" />
+    <item android:id="@+id/action_new_folder" android:title="New Folder" app:showAsAction="never" />
+    <item android:id="@+id/action_new_file" android:title="New Text File" app:showAsAction="never" />
+    <item android:id="@+id/action_sort" android:title="Sort by..." app:showAsAction="never" />
+    <item android:id="@+id/action_undo" android:title="Undo" app:showAsAction="never" />
+    <item android:id="@+id/action_pin_folder" android:title="Pin Current Folder" app:showAsAction="never" />
+    <item android:id="@+id/action_select_all" android:title="Select All" app:showAsAction="never" />
+    <item android:id="@+id/action_duplicate_finder" android:title="Duplicate File Finder" app:showAsAction="never" />
+    <item android:id="@+id/action_folder_size" android:title="Folder Size Analyser" app:showAsAction="never" />
+    <item android:id="@+id/action_trash" android:title="N14L18 Trash" app:showAsAction="never" />
+    <item android:id="@+id/action_settings" android:title="Settings" app:showAsAction="never" />
+    <item android:id="@+id/action_help" android:title="Help &amp; Shortcuts" app:showAsAction="never" />
+    <item android:id="@+id/action_about" android:title="About N14L18" app:showAsAction="never" />
+</menu>

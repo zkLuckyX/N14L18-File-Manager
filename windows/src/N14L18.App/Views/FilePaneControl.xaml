@@ -1,0 +1,526 @@
+<UserControl x:Class="N14L18.App.Views.FilePaneControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="clr-namespace:N14L18.Core.Models;assembly=N14L18.Core"
+             AllowDrop="True"
+             DragOver="OnPaneDragOver"
+             DragLeave="OnPaneDragLeave"
+             Drop="OnPaneDrop"
+             GotFocus="OnPaneGotFocus">
+    <UserControl.Resources>
+        <ContextMenu x:Key="FileItemContextMenu" x:Shared="False">
+            <MenuItem Header="Open" FontWeight="SemiBold" Click="OnItemCtxOpenClick" />
+            <MenuItem Header="Open in New Tab" Click="OnItemCtxOpenNewTabClick" />
+            <Separator />
+            <MenuItem Header="Cut" InputGestureText="Ctrl+X" Click="OnItemCtxCutClick" />
+            <MenuItem Header="Copy" InputGestureText="Ctrl+C" Click="OnItemCtxCopyClick" />
+            <MenuItem Header="Rename" InputGestureText="F2" Click="OnItemCtxRenameClick" />
+            <MenuItem Header="Delete (Recycle Bin)" InputGestureText="Del" Click="OnItemCtxDeleteClick" />
+            <MenuItem Header="Delete Permanently..." InputGestureText="Shift+Del" Click="OnItemCtxPermanentDeleteClick" />
+            <Separator />
+            <MenuItem Header="Copy Full Path" InputGestureText="Ctrl+Shift+C" Click="OnItemCtxCopyPathClick" />
+            <MenuItem Header="Copy Filename" Click="OnItemCtxCopyNameClick" />
+            <MenuItem Header="Batch Rename Selected..." Click="OnItemCtxBatchRenameClick" />
+            <Separator />
+            <MenuItem Header="Create ZIP Archive..." Click="OnItemCtxCreateZipClick" />
+            <MenuItem Header="Extract Here" Click="OnItemCtxExtractHereClick" />
+            <MenuItem Header="Extract to Folder..." Click="OnItemCtxExtractToFolderClick" />
+            <Separator />
+            <MenuItem Header="Show in Windows File Explorer" Click="OnItemCtxShowInExplorerClick" />
+            <MenuItem Header="Properties" InputGestureText="Alt+Enter" Click="OnItemCtxPropertiesClick" />
+        </ContextMenu>
+        <ContextMenu x:Key="SearchResultContextMenu" x:Shared="False">
+            <MenuItem Header="Open" FontWeight="SemiBold" Click="OnSearchCtxOpenClick" />
+            <MenuItem Header="Open Containing Folder" Click="OnSearchCtxOpenFolderClick" />
+            <MenuItem Header="Copy Full Path" Click="OnSearchCtxCopyPathClick" />
+            <MenuItem Header="Properties" Click="OnSearchCtxPropertiesClick" />
+        </ContextMenu>
+        <ContextMenu x:Key="DriveCardContextMenu" x:Shared="False">
+            <MenuItem Header="Open" Click="OnDriveOpenClick" />
+            <MenuItem Header="Properties" Click="OnDrivePropertiesClick" />
+        </ContextMenu>
+    </UserControl.Resources>
+    <Border x:Name="PaneBorder" BorderThickness="1" BorderBrush="Transparent" Background="{DynamicResource AppBackgroundBrush}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Breadcrumb & Editable Address Bar -->
+            <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="0,0,0,1" Padding="8,4">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Breadcrumbs mode -->
+                    <Border x:Name="BreadcrumbBorder" Background="{DynamicResource InputBackgroundBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="5" Padding="4,1"
+                            MouseLeftButtonDown="OnBreadcrumbAreaClick" Cursor="IBeam" ToolTip="Click empty space or press Ctrl+L to edit path">
+                        <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding Breadcrumbs}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Content="{Binding Label}" Style="{StaticResource GhostButton}" Padding="6,3"
+                                                    Tag="{Binding TargetPath}" Click="OnBreadcrumbSegmentClick" />
+                                            <Path Data="{StaticResource IconChevronRight}" Width="11" Height="11" Stretch="Uniform"
+                                                  Fill="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"
+                                                  Visibility="{Binding IsLast, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+
+                    <!-- Editable path mode -->
+                    <TextBox x:Name="AddressBox" Text="{Binding AddressText, UpdateSourceTrigger=PropertyChanged}"
+                             Visibility="Collapsed" Padding="8,4"
+                             KeyDown="OnAddressBoxKeyDown" LostFocus="OnAddressBoxLostFocus"
+                             AutomationProperties.Name="Address bar" />
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="6,0,0,0">
+                        <Button x:Name="GoAddressBtn" Style="{StaticResource IconButton}" ToolTip="Navigate to path" Click="OnGoAddressClick" AutomationProperties.Name="Go to path">
+                            <Path Data="{StaticResource IconForward}" Width="14" Height="14" Stretch="Uniform" Fill="{DynamicResource TextSecondaryBrush}" />
+                        </Button>
+                        <Button Style="{StaticResource IconButton}" ToolTip="Pin current folder to bookmarks" Click="OnPinFolderClick" AutomationProperties.Name="Pin current folder">
+                            <Path Data="{StaticResource IconPin}" Width="14" Height="14" Stretch="Uniform" Fill="{DynamicResource TextSecondaryBrush}" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Collapsible Search Filter Bar -->
+            <Border Grid.Row="1" Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="0,0,0,1" Padding="10,8"
+                    Visibility="{Binding IsSearchFiltersOpen, Converter={StaticResource BoolToVis}}">
+                <WrapPanel VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Margin="0,2,12,2">
+                        <TextBlock Text="Ext:" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,5,0" />
+                        <TextBox Text="{Binding SearchExtensionFilter, UpdateSourceTrigger=PropertyChanged}" Width="86" Padding="6,3" FontSize="12" ToolTip="e.g. .txt, .pdf, .cs" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,2,12,2">
+                        <TextBlock Text="Type:" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,5,0" />
+                        <ComboBox x:Name="SearchItemFilterCombo" Width="105" FontSize="12" SelectedItem="{Binding SearchItemFilter}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,2,12,2">
+                        <TextBlock Text="Min KB:" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,5,0" />
+                        <TextBox Text="{Binding SearchMinSizeKbText, UpdateSourceTrigger=PropertyChanged}" Width="62" Padding="6,3" FontSize="12" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,2,12,2">
+                        <TextBlock Text="Max KB:" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,5,0" />
+                        <TextBox Text="{Binding SearchMaxSizeKbText, UpdateSourceTrigger=PropertyChanged}" Width="62" Padding="6,3" FontSize="12" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,2,12,2">
+                        <TextBlock Text="After:" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,5,0" />
+                        <DatePicker SelectedDate="{Binding SearchModifiedAfter}" Width="116" FontSize="12" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,2,12,2">
+                        <TextBlock Text="Before:" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,5,0" />
+                        <DatePicker SelectedDate="{Binding SearchModifiedBefore}" Width="116" FontSize="12" />
+                    </StackPanel>
+                    <CheckBox Content="Hidden" IsChecked="{Binding SearchIncludeHidden}" FontSize="12" Margin="0,2,12,2" />
+                    <CheckBox Content="Plain-text contents (slower)" IsChecked="{Binding SearchFileContents}" FontSize="12" Margin="0,2,12,2" ToolTip="Searches inside plain text files only" />
+                    <Button Content="Search" Style="{StaticResource PrimaryButton}" Padding="10,3" FontSize="12" Margin="0,2,6,2" Click="OnRunSearchClick" />
+                    <Button Content="Save Search" Padding="9,3" FontSize="12" Margin="0,2,0,2" Click="OnSaveSearchClick" />
+                </WrapPanel>
+            </Border>
+
+            <!-- Search Active Status Banner -->
+            <Border Grid.Row="2" Background="{DynamicResource SelectionBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="0,0,0,1" Padding="10,5"
+                    Visibility="{Binding IsSearchActive, Converter={StaticResource BoolToVis}}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Content="Cancel" Padding="8,2" FontSize="12" Margin="0,0,6,0" Click="OnCancelSearchClick"
+                                Visibility="{Binding IsSearching, Converter={StaticResource BoolToVis}}" />
+                        <Button Content="Exit Search" Padding="8,2" FontSize="12" Click="OnExitSearchClick" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding SearchStatusText}" VerticalAlignment="Center" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+            </Border>
+
+            <!-- Main Content Region -->
+            <Grid Grid.Row="3">
+                <!-- HOME VIEW -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20"
+                              Visibility="{Binding IsHomeView, Converter={StaticResource BoolToVis}}">
+                    <StackPanel MaxWidth="980" HorizontalAlignment="Left">
+                        <TextBlock Text="Home" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBlock Text="Quick access to your local folders, drives, and recent locations. Everything runs offline."
+                                   FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,18" />
+
+                        <TextBlock Text="Folders" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <ItemsControl ItemsSource="{Binding HomeShortcuts}" Margin="0,0,0,22">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Margin="0,0,10,10" Padding="14,12" Width="156" HorizontalContentAlignment="Left"
+                                            Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}"
+                                            Opacity="{Binding IsAvailable, Converter={StaticResource AvailOpacity}}"
+                                            Tag="{Binding Path}" Click="OnShortcutTileClick">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Path Data="{Binding IconKey, Converter={StaticResource KeyToGeom}}" Width="20" Height="20" Stretch="Uniform"
+                                                  Fill="{DynamicResource AccentBrush}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Label}" FontWeight="Medium" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="Drives" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <ItemsControl ItemsSource="{Binding Drives}" Margin="0,0,0,22">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Margin="0,0,12,12" Padding="14,12" Width="265" HorizontalContentAlignment="Stretch"
+                                            Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}"
+                                            Tag="{Binding RootPath}" Click="OnShortcutTileClick">
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                <Path Data="{StaticResource IconDrive}" Width="20" Height="20" Stretch="Uniform"
+                                                      Fill="{DynamicResource AccentBrush}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <ProgressBar Value="{Binding UsedFraction, Mode=OneWay}" Maximum="1" Height="6" Margin="0,0,0,5" />
+                                            <TextBlock Text="{Binding CapacitySummary}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <DockPanel Margin="0,0,0,8" Visibility="{Binding RecentFolders.Count, Converter={StaticResource NullToVis}}">
+                            <Button DockPanel.Dock="Right" Content="Clear History" Style="{StaticResource GhostButton}" FontSize="12"
+                                    Foreground="{DynamicResource TextSecondaryBrush}" Click="OnClearRecentClick" />
+                            <TextBlock Text="Recent Folders" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding RecentFolders}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource GhostButton}" HorizontalContentAlignment="Left" Padding="8,5" Margin="0,1"
+                                            Tag="{Binding}" Click="OnShortcutTileClick">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Path Data="{StaticResource IconFolder}" Width="14" Height="14" Stretch="Uniform" Fill="{DynamicResource FolderIconBrush}" Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding}" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- THIS PC VIEW -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20"
+                              Visibility="{Binding IsThisPcView, Converter={StaticResource BoolToVis}}">
+                    <StackPanel MaxWidth="980" HorizontalAlignment="Left">
+                        <TextBlock Text="This PC" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,14" />
+                        <TextBlock Text="Devices and Drives" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10" />
+                        <ItemsControl ItemsSource="{Binding Drives}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Margin="0,0,14,14" Padding="16,14" Width="290" HorizontalContentAlignment="Stretch"
+                                            Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}"
+                                            Tag="{Binding RootPath}" Click="OnShortcutTileClick">
+                                        <Button.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Header="Open" Tag="{Binding RootPath}" Click="OnDriveOpenClick" />
+                                                <MenuItem Header="Properties" Tag="{Binding RootPath}" Click="OnDrivePropertiesClick" />
+                                            </ContextMenu>
+                                        </Button.ContextMenu>
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                                <Path Data="{StaticResource IconDrive}" Width="24" Height="24" Stretch="Uniform"
+                                                      Fill="{DynamicResource AccentBrush}" Margin="0,0,12,0" VerticalAlignment="Center" />
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding DisplayTitle}" FontWeight="SemiBold" FontSize="13.5" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding FileSystem}" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <ProgressBar Value="{Binding UsedFraction, Mode=OneWay}" Maximum="1" Height="8" Margin="0,0,0,6" />
+                                            <TextBlock Text="{Binding CapacitySummary}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- FOLDER LISTING: DETAILS VIEW -->
+                <ListView x:Name="DetailsListView"
+                          ItemsSource="{Binding Items}"
+                          SelectionMode="Extended"
+                          Background="{DynamicResource AppBackgroundBrush}"
+                          BorderThickness="0"
+                          Foreground="{DynamicResource TextPrimaryBrush}"
+                          VirtualizingPanel.IsVirtualizing="True"
+                          VirtualizingPanel.VirtualizationMode="Recycling"
+                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                          ScrollViewer.VerticalScrollBarVisibility="Auto"
+                          MouseDoubleClick="OnItemDoubleClick"
+                          MouseDown="OnListMouseDown"
+                          SelectionChanged="OnFileSelectionChanged"
+                          PreviewMouseLeftButtonDown="OnDragPreviewMouseDown"
+                          PreviewMouseMove="OnDragPreviewMouseMove"
+                          KeyDown="OnFileListKeyDown"
+                          GridViewColumnHeader.Click="OnColumnHeaderClick">
+                    <ListView.Style>
+                        <Style TargetType="ListView">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsFolderListingVisible}" Value="True" />
+                                        <Condition Binding="{Binding IsDetailsView}" Value="True" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ListView.Style>
+                    <ListView.ContextMenu>
+                        <ContextMenu x:Name="EmptySpaceContextMenu" Opened="OnEmptyMenuOpened">
+                            <MenuItem Header="Refresh" InputGestureText="F5" Click="OnCtxRefreshClick" />
+                            <Separator />
+                            <MenuItem Header="New Folder" InputGestureText="Ctrl+Shift+N" Click="OnCtxNewFolderClick" />
+                            <MenuItem Header="New Text File" Click="OnCtxNewTextFileClick" />
+                            <MenuItem x:Name="CtxEmptyPasteItem" Header="Paste" InputGestureText="Ctrl+V" Click="OnCtxPasteClick" />
+                            <Separator />
+                            <MenuItem Header="Sort by">
+                                <MenuItem Header="Name" Tag="Name" Click="OnCtxSortClick" />
+                                <MenuItem Header="Type" Tag="Type" Click="OnCtxSortClick" />
+                                <MenuItem Header="Size" Tag="Size" Click="OnCtxSortClick" />
+                                <MenuItem Header="Date Modified" Tag="DateModified" Click="OnCtxSortClick" />
+                            </MenuItem>
+                            <MenuItem Header="View">
+                                <MenuItem Header="Details" Tag="Details" Click="OnCtxViewClick" />
+                                <MenuItem Header="Compact list" Tag="CompactList" Click="OnCtxViewClick" />
+                                <MenuItem Header="Small icons" Tag="SmallIcons" Click="OnCtxViewClick" />
+                                <MenuItem Header="Medium icons" Tag="MediumIcons" Click="OnCtxViewClick" />
+                                <MenuItem Header="Large icons" Tag="LargeIcons" Click="OnCtxViewClick" />
+                            </MenuItem>
+                            <Separator />
+                            <MenuItem Header="Open Command Prompt Here" Click="OnCtxOpenCmdClick" />
+                            <MenuItem Header="Open PowerShell Here" Click="OnCtxOpenPowerShellClick" />
+                            <MenuItem Header="Show in Windows File Explorer" Click="OnCtxShowInExplorerClick" />
+                            <Separator />
+                            <MenuItem Header="Properties" InputGestureText="Alt+Enter" Click="OnCtxFolderPropertiesClick" />
+                        </ContextMenu>
+                    </ListView.ContextMenu>
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+                            <Setter Property="Padding" Value="4,3" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Opacity" Value="{Binding IsHidden, Converter={StaticResource AvailOpacity}, ConverterParameter=Normal}" />
+                            <Setter Property="AllowDrop" Value="{Binding IsDirectory}" />
+                            <EventSetter Event="DragOver" Handler="OnItemDragOver" />
+                            <EventSetter Event="Drop" Handler="OnItemDrop" />
+                            <EventSetter Event="ContextMenuOpening" Handler="OnItemContextMenuOpening" />
+                            <Setter Property="ToolTip" Value="{Binding FullPath}" />
+                            <Setter Property="ContextMenu" Value="{StaticResource FileItemContextMenu}" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Header="Name" Width="380">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                                        Visibility="{Binding IsRenaming, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
+                                                <Path Data="{Binding Converter={StaticResource FileIcon}}" Width="16" Height="16" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                    <Path.Style>
+                                                        <Style TargetType="Path">
+                                                            <Setter Property="Fill" Value="{DynamicResource TextSecondaryBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+                                                                    <Setter Property="Fill" Value="{DynamicResource FolderIconBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Path.Style>
+                                                </Path>
+                                                <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <TextBox Text="{Binding RenameText, UpdateSourceTrigger=PropertyChanged}"
+                                                     Padding="4,1" FontSize="12.5"
+                                                     Visibility="{Binding IsRenaming, Converter={StaticResource BoolToVis}}"
+                                                     IsVisibleChanged="OnInlineRenameVisibleChanged"
+                                                     KeyDown="OnInlineRenameKeyDown"
+                                                     LostFocus="OnInlineRenameLostFocus" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Header="Date Modified" Width="145" DisplayMemberBinding="{Binding DisplayDateModified}" />
+                            <GridViewColumn Header="Type" Width="160" DisplayMemberBinding="{Binding TypeDescription}" />
+                            <GridViewColumn Header="Size" Width="100">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding DisplaySize}" HorizontalAlignment="Right" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+
+                <!-- FOLDER LISTING: COMPACT LIST & ICON GRID VIEWS -->
+                <ListBox x:Name="GridListBox"
+                         ItemsSource="{Binding Items}"
+                         SelectionMode="Extended"
+                         Background="{DynamicResource AppBackgroundBrush}"
+                         BorderThickness="0"
+                         Foreground="{DynamicResource TextPrimaryBrush}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         MouseDoubleClick="OnItemDoubleClick"
+                         MouseDown="OnListMouseDown"
+                         SelectionChanged="OnFileSelectionChanged"
+                         PreviewMouseLeftButtonDown="OnDragPreviewMouseDown"
+                         PreviewMouseMove="OnDragPreviewMouseMove"
+                         KeyDown="OnFileListKeyDown">
+                    <ListBox.Style>
+                        <Style TargetType="ListBox">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsFolderListingVisible}" Value="True" />
+                                        <Condition Binding="{Binding IsDetailsView}" Value="False" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ListBox.Style>
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+                            <Setter Property="Margin" Value="4" />
+                            <Setter Property="Padding" Value="6" />
+                            <Setter Property="ToolTip" Value="{Binding FullPath}" />
+                            <Setter Property="ContextMenu" Value="{StaticResource FileItemContextMenu}" />
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Width="{Binding DataContext.ViewMode, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource TileSize}, ConverterParameter=Width}"
+                                        HorizontalAlignment="Center">
+                                <Grid Height="{Binding DataContext.ViewMode, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource IconSize}}"
+                                      Margin="0,2,0,6" HorizontalAlignment="Center">
+                                    <Image Source="{Binding ThumbnailBytes, Converter={StaticResource BytesToImg}}"
+                                           Stretch="Uniform"
+                                           Visibility="{Binding ThumbnailBytes, Converter={StaticResource NullToVis}}" />
+                                    <Path Data="{Binding Converter={StaticResource FileIcon}}" Stretch="Uniform"
+                                          Width="{Binding DataContext.ViewMode, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource IconSize}}"
+                                          Height="{Binding DataContext.ViewMode, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource IconSize}}"
+                                          Visibility="{Binding ThumbnailBytes, Converter={StaticResource NullToVis}, ConverterParameter=Invert}">
+                                        <Path.Style>
+                                            <Style TargetType="Path">
+                                                <Setter Property="Fill" Value="{DynamicResource TextSecondaryBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+                                                        <Setter Property="Fill" Value="{DynamicResource FolderIconBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Path.Style>
+                                    </Path>
+                                </Grid>
+                                <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" TextAlignment="Center"
+                                           FontSize="12" MaxHeight="34" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <!-- SEARCH RESULTS VIEW -->
+                <ListView x:Name="SearchResultsView"
+                          ItemsSource="{Binding SearchResults}"
+                          SelectionMode="Single"
+                          Background="{DynamicResource AppBackgroundBrush}"
+                          BorderThickness="0"
+                          Foreground="{DynamicResource TextPrimaryBrush}"
+                          VirtualizingPanel.IsVirtualizing="True"
+                          VirtualizingPanel.VirtualizationMode="Recycling"
+                          MouseDoubleClick="OnSearchResultDoubleClick"
+                          Visibility="{Binding IsSearchActive, Converter={StaticResource BoolToVis}}">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="ToolTip" Value="{Binding FullPath}" />
+                            <Setter Property="ContextMenu" Value="{StaticResource SearchResultContextMenu}" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Header="Name" Width="260" DisplayMemberBinding="{Binding Name}" />
+                            <GridViewColumn Header="Folder Path" Width="320" DisplayMemberBinding="{Binding FolderPath}" />
+                            <GridViewColumn Header="Size" Width="90" DisplayMemberBinding="{Binding DisplaySize}" />
+                            <GridViewColumn Header="Date Modified" Width="135" DisplayMemberBinding="{Binding DisplayDateModified}" />
+                            <GridViewColumn Header="Match Snippet" Width="240" DisplayMemberBinding="{Binding MatchSnippet}" />
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+
+                <!-- EMPTY STATE -->
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
+                    <Path Data="{StaticResource IconFolder}" Width="44" Height="44" Stretch="Uniform" Fill="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                    <TextBlock Text="This folder is empty." FontSize="15" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" />
+                    <TextBlock Text="Use New Folder, New Text File, or paste items here." FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                </StackPanel>
+
+                <!-- ERROR / INACCESSIBLE STATE -->
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="440"
+                            Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
+                    <Path Data="{StaticResource IconWarning}" Width="42" Height="42" Stretch="Uniform" Fill="{DynamicResource WarningBrush}" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                    <TextBlock Text="{Binding ErrorTitle}" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,6" />
+                    <TextBlock Text="{Binding ErrorMessage}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,16" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Button Content="Retry" Margin="0,0,8,0" Click="OnRetryClick" />
+                        <Button Content="Go Home" Style="{StaticResource PrimaryButton}" Click="OnGoHomeClick" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- LOADING OVERLAY -->
+                <Border Background="{DynamicResource AppBackgroundBrush}" Opacity="0.82"
+                        Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <ProgressBar IsIndeterminate="True" Width="180" Height="4" Margin="0,0,0,10" />
+                        <TextBlock Text="Loading folder..." FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

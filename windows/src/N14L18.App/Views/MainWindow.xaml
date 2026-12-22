@@ -1,0 +1,458 @@
+<Window x:Class="N14L18.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:N14L18.App.Views"
+        Title="{Binding WindowTitleText}"
+        Icon="/Assets/N14L18.ico"
+        Width="1280" Height="800"
+        MinWidth="820" MinHeight="520"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        PreviewKeyDown="OnWindowPreviewKeyDown"
+        Closing="OnWindowClosing">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- TAB STRIP -->
+        <Border Grid.Row="0" Background="{DynamicResource SidebarBackgroundBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="0,0,0,1" Padding="6,4,6,0">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="26" Height="26" Margin="4,0,0,4"
+                        Command="{Binding NewTabCommand}" ToolTip="New tab (Ctrl+T)" AutomationProperties.Name="New tab">
+                    <Path Data="{StaticResource IconPlus}" Width="13" Height="13" Stretch="Uniform" Fill="{DynamicResource TextPrimaryBrush}" />
+                </Button>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,10,4">
+                    <Image Source="/Assets/N14L18.ico" Width="18" Height="18" Margin="0,0,6,0" />
+                    <TextBlock Text="N14L18" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+                <ListBox x:Name="TabsList" ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
+                         Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Hidden" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="Margin" Value="0,0,3,0" />
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="TabBd" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1,1,1,0"
+                                                CornerRadius="6,6,0,0" Padding="10,5,6,5" Opacity="0.78">
+                                            <ContentPresenter />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="TabBd" Property="Opacity" Value="0.95" />
+                                                <Setter TargetName="TabBd" Property="Background" Value="{DynamicResource HoverBrush}" />
+                                            </Trigger>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="TabBd" Property="Opacity" Value="1" />
+                                                <Setter TargetName="TabBd" Property="Background" Value="{DynamicResource AppBackgroundBrush}" />
+                                                <Setter TargetName="TabBd" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" MaxWidth="190">
+                                <TextBlock Text="{Binding TabTitle}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <Button Style="{StaticResource IconButton}" Width="18" Height="18"
+                                        Command="{Binding DataContext.CloseTabCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding}" ToolTip="Close tab (Ctrl+W)" AutomationProperties.Name="Close tab">
+                                    <Path Data="{StaticResource IconClose}" Width="9" Height="9" Stretch="Uniform" Fill="{DynamicResource TextMutedBrush}" />
+                                </Button>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <!-- MAIN TOOLBAR -->
+        <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="0,0,0,1" Padding="8,5">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Left navigation & action controls -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource IconButton}" Command="{Binding ToggleSidebarCommand}" ToolTip="Toggle sidebar" AutomationProperties.Name="Toggle sidebar">
+                        <Path Data="{StaticResource IconSidebar}" Width="15" Height="15" Stretch="Uniform" Fill="{DynamicResource TextPrimaryBrush}" />
+                    </Button>
+                    <Rectangle Width="1" Height="18" Fill="{DynamicResource BorderBrushSubtle}" Margin="5,0" />
+                    <Button Style="{StaticResource IconButton}" Command="{Binding BackCommand}" IsEnabled="{Binding ActivePane.CanGoBack}" ToolTip="Back (Alt+Left)" AutomationProperties.Name="Back">
+                        <Path Data="{StaticResource IconBack}" Width="15" Height="15" Stretch="Uniform" Fill="{DynamicResource TextPrimaryBrush}" />
+                    </Button>
+                    <Button Style="{StaticResource IconButton}" Command="{Binding ForwardCommand}" IsEnabled="{Binding ActivePane.CanGoForward}" ToolTip="Forward (Alt+Right)" AutomationProperties.Name="Forward">
+                        <Path Data="{StaticResource IconForward}" Width="15" Height="15" Stretch="Uniform" Fill="{DynamicResource TextPrimaryBrush}" />
+                    </Button>
+                    <Button Style="{StaticResource IconButton}" Command="{Binding UpCommand}" IsEnabled="{Binding ActivePane.CanGoUp}" ToolTip="Up one folder (Alt+Up)" AutomationProperties.Name="Up one folder">
+                        <Path Data="{StaticResource IconUp}" Width="15" Height="15" Stretch="Uniform" Fill="{DynamicResource TextPrimaryBrush}" />
+                    </Button>
+                    <Button Style="{StaticResource IconButton}" Command="{Binding RefreshCommand}" ToolTip="Refresh (F5)" AutomationProperties.Name="Refresh">
+                        <Path Data="{StaticResource IconRefresh}" Width="14" Height="14" Stretch="Uniform" Fill="{DynamicResource TextPrimaryBrush}" />
+                    </Button>
+                    <Rectangle Width="1" Height="18" Fill="{DynamicResource BorderBrushSubtle}" Margin="5,0" />
+                    <Button Style="{StaticResource IconButton}" Command="{Binding CreateFolderCommand}" ToolTip="New Folder (Ctrl+Shift+N)" AutomationProperties.Name="New Folder">
+                        <Path Data="{StaticResource IconNewFolder}" Width="16" Height="16" Stretch="Uniform" Fill="{DynamicResource TextPrimaryBrush}" />
+                    </Button>
+                    <Button Style="{StaticResource IconButton}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" ToolTip="{Binding UndoTooltip}" AutomationProperties.Name="Undo">
+                        <Path Data="{StaticResource IconUndo}" Width="15" Height="15" Stretch="Uniform" Fill="{DynamicResource TextPrimaryBrush}" />
+                    </Button>
+                    <Button Style="{StaticResource IconButton}" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" ToolTip="{Binding RedoTooltip}" AutomationProperties.Name="Redo">
+                        <Path Data="{StaticResource IconRedo}" Width="15" Height="15" Stretch="Uniform" Fill="{DynamicResource TextPrimaryBrush}" />
+                    </Button>
+                </StackPanel>
+
+                <!-- Search bar (active pane) -->
+                <Grid Grid.Column="1" Margin="12,0" MaxWidth="420" HorizontalAlignment="Right" MinWidth="180">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="SearchBox"
+                             Text="{Binding ActivePane.SearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                             Padding="8,4" FontSize="12.5"
+                             KeyDown="OnSearchBoxKeyDown"
+                             ToolTip="Search current folder and subfolders (Ctrl+F)"
+                             AutomationProperties.Name="Search box" />
+                    <TextBlock Text="Search current folder..." IsHitTestVisible="False" VerticalAlignment="Center" Margin="10,0,0,0"
+                               FontSize="12" Foreground="{DynamicResource TextMutedBrush}"
+                               Visibility="{Binding ActivePane.SearchQuery, Converter={StaticResource NullToVis}, ConverterParameter=Invert}" />
+                    <Button Grid.Column="1" Style="{StaticResource IconButton}" Margin="3,0,0,0" ToolTip="Run search" Click="OnSearchButtonClick" AutomationProperties.Name="Run search">
+                        <Path Data="{StaticResource IconSearch}" Width="14" Height="14" Stretch="Uniform" Fill="{DynamicResource TextSecondaryBrush}" />
+                    </Button>
+                    <ToggleButton Grid.Column="2" Style="{StaticResource IconToggleButton}" Margin="2,0,0,0"
+                                  IsChecked="{Binding ActivePane.IsSearchFiltersOpen, Mode=TwoWay}"
+                                  ToolTip="Toggle search filters &amp; content search" AutomationProperties.Name="Search filters">
+                        <Path Data="{StaticResource IconFilter}" Width="14" Height="14" Stretch="Uniform" Fill="{DynamicResource TextSecondaryBrush}" />
+                    </ToggleButton>
+                </Grid>
+
+                <!-- Right View, Sort, Layout & Tools buttons -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource GhostButton}" Padding="8,5" ToolTip="Change view mode" Click="OnOpenMenuButtonClick">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconViewDetails}" Width="14" Height="14" Stretch="Uniform" Fill="{DynamicResource TextPrimaryBrush}" Margin="0,0,5,0" />
+                            <TextBlock Text="View" FontSize="12.5" />
+                        </StackPanel>
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Details (Ctrl+1)" Tag="Details" Click="OnViewModeMenuClick" />
+                                <MenuItem Header="Compact list (Ctrl+2)" Tag="CompactList" Click="OnViewModeMenuClick" />
+                                <MenuItem Header="Small icons" Tag="SmallIcons" Click="OnViewModeMenuClick" />
+                                <MenuItem Header="Medium icons (Ctrl+3)" Tag="MediumIcons" Click="OnViewModeMenuClick" />
+                                <MenuItem Header="Large icons" Tag="LargeIcons" Click="OnViewModeMenuClick" />
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                    <Button Style="{StaticResource GhostButton}" Padding="8,5" ToolTip="Sort items" Click="OnOpenMenuButtonClick">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconSort}" Width="14" Height="14" Stretch="Uniform" Fill="{DynamicResource TextPrimaryBrush}" Margin="0,0,5,0" />
+                            <TextBlock Text="Sort" FontSize="12.5" />
+                        </StackPanel>
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Name" Tag="Name" Click="OnSortMenuClick" />
+                                <MenuItem Header="Type" Tag="Type" Click="OnSortMenuClick" />
+                                <MenuItem Header="Size" Tag="Size" Click="OnSortMenuClick" />
+                                <MenuItem Header="Date Modified" Tag="DateModified" Click="OnSortMenuClick" />
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                    <Button Style="{StaticResource GhostButton}" Padding="8,5" ToolTip="Advanced tools and actions" Click="OnOpenMenuButtonClick">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource IconTools}" Width="13" Height="13" Stretch="Uniform" Fill="{DynamicResource TextPrimaryBrush}" Margin="0,0,5,0" />
+                            <TextBlock Text="Tools" FontSize="12.5" />
+                        </StackPanel>
+                        <Button.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="New Text File" Command="{Binding CreateTextFileCommand}" />
+                                <MenuItem Header="Batch Rename Selected..." Command="{Binding OpenBatchRenameCommand}" />
+                                <MenuItem Header="Create ZIP Archive..." Command="{Binding CreateZipCommand}" />
+                                <Separator />
+                                <MenuItem Header="Duplicate File Finder..." Command="{Binding OpenDuplicateFinderCommand}" />
+                                <MenuItem Header="Folder Size Analyser..." Command="{Binding OpenFolderSizeCommand}" />
+                                <Separator />
+                                <MenuItem Header="Copy Selected to Other Pane" Command="{Binding CopyToOtherPaneCommand}" />
+                                <MenuItem Header="Move Selected to Other Pane" Command="{Binding MoveToOtherPaneCommand}" />
+                                <Separator />
+                                <MenuItem Header="Open Command Prompt Here" Command="{Binding OpenCmdHereCommand}" />
+                                <MenuItem Header="Open PowerShell Here" Command="{Binding OpenPowerShellHereCommand}" />
+                                <MenuItem Header="Show in Windows File Explorer" Command="{Binding ShowInExplorerCommand}" />
+                                <Separator />
+                                <MenuItem Header="Help &amp; Shortcuts" Command="{Binding OpenHelpCommand}" />
+                                <MenuItem Header="About N14L18" Command="{Binding OpenAboutCommand}" />
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                    <Rectangle Width="1" Height="18" Fill="{DynamicResource BorderBrushSubtle}" Margin="4,0" />
+                    <ToggleButton Style="{StaticResource IconToggleButton}" IsChecked="{Binding IsDualPaneOpen, Mode=TwoWay}" ToolTip="Toggle dual-pane mode" AutomationProperties.Name="Dual pane">
+                        <Path Data="{StaticResource IconDualPane}" Width="15" Height="15" Stretch="Uniform" Fill="{DynamicResource TextPrimaryBrush}" />
+                    </ToggleButton>
+                    <ToggleButton Style="{StaticResource IconToggleButton}" IsChecked="{Binding IsPreviewPaneOpen, Mode=TwoWay}" ToolTip="Toggle preview pane" Margin="2,0,0,0" AutomationProperties.Name="Preview pane">
+                        <Path Data="{StaticResource IconPreview}" Width="15" Height="15" Stretch="Uniform" Fill="{DynamicResource TextPrimaryBrush}" />
+                    </ToggleButton>
+                    <Button Style="{StaticResource IconButton}" Command="{Binding OpenSettingsCommand}" ToolTip="Settings" Margin="2,0,0,0" AutomationProperties.Name="Settings">
+                        <Path Data="{StaticResource IconSettings}" Width="15" Height="15" Stretch="Uniform" Fill="{DynamicResource TextPrimaryBrush}" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- MAIN WORKSPACE -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="SidebarColumn" Width="230" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition x:Name="PreviewColumn" Width="0" />
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT SIDEBAR -->
+            <Border x:Name="SidebarPanel" Grid.Column="0" Background="{DynamicResource SidebarBackgroundBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="0,0,1,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8,10">
+                    <StackPanel>
+                        <Expander Header="Quick Access" IsExpanded="True" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,8">
+                            <ItemsControl ItemsSource="{Binding QuickAccessItems}" Margin="0,4,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource GhostButton}" HorizontalContentAlignment="Left" Padding="8,6" Margin="0,1"
+                                                Opacity="{Binding IsAvailable, Converter={StaticResource AvailOpacity}}"
+                                                Tag="{Binding Path}" ToolTip="{Binding Path}" Click="OnSidebarLocationClick">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Path Data="{Binding IconKey, Converter={StaticResource KeyToGeom}}" Width="15" Height="15" Stretch="Uniform"
+                                                      Fill="{DynamicResource AccentBrush}" Margin="0,0,9,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding Label}" FontSize="12.5" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Expander>
+
+                        <Expander Header="Bookmarks" IsExpanded="True" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,8"
+                                  Visibility="{Binding BookmarkItems.Count, Converter={StaticResource NullToVis}}">
+                            <ItemsControl x:Name="BookmarksList" ItemsSource="{Binding BookmarkItems}" Margin="0,4,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource GhostButton}" HorizontalContentAlignment="Left" Padding="8,6" Margin="0,1"
+                                                Opacity="{Binding IsAvailable, Converter={StaticResource AvailOpacity}}"
+                                                Tag="{Binding Path}" ToolTip="{Binding Path}" Click="OnSidebarLocationClick"
+                                                AllowDrop="True" PreviewMouseLeftButtonDown="OnBookmarkMouseDown" PreviewMouseMove="OnBookmarkMouseMove" Drop="OnBookmarkDrop">
+                                            <Button.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="Rename Label..." Tag="{Binding BookmarkId}" Click="OnRenameBookmarkClick" />
+                                                    <MenuItem Header="Move Up" Tag="{Binding BookmarkId}" Click="OnMoveBookmarkUpClick" />
+                                                    <MenuItem Header="Move Down" Tag="{Binding BookmarkId}" Click="OnMoveBookmarkDownClick" />
+                                                    <Separator />
+                                                    <MenuItem Header="Remove Bookmark" Tag="{Binding BookmarkId}" Click="OnRemoveBookmarkClick" />
+                                                </ContextMenu>
+                                            </Button.ContextMenu>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Path Data="{Binding IconKey, Converter={StaticResource KeyToGeom}}" Width="14" Height="14" Stretch="Uniform" Margin="0,0,9,0" VerticalAlignment="Center">
+                                                    <Path.Style>
+                                                        <Style TargetType="Path">
+                                                            <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsAvailable}" Value="False">
+                                                                    <Setter Property="Fill" Value="{DynamicResource WarningBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Path.Style>
+                                                </Path>
+                                                <TextBlock Text="{Binding Label}" FontSize="12.5" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Expander>
+
+                        <Expander Header="Drives" IsExpanded="True" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,8">
+                            <ItemsControl ItemsSource="{Binding DriveItems}" Margin="0,4,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource GhostButton}" HorizontalContentAlignment="Stretch" Padding="8,6" Margin="0,2"
+                                                Opacity="{Binding IsAvailable, Converter={StaticResource AvailOpacity}}"
+                                                Tag="{Binding Path}" ToolTip="{Binding Subtitle}" Click="OnSidebarLocationClick">
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Path Data="{Binding IconKey, Converter={StaticResource KeyToGeom}}" Width="15" Height="15" Stretch="Uniform"
+                                                          Fill="{DynamicResource TextSecondaryBrush}" Margin="0,0,9,0" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding Label}" FontSize="12.5" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                </StackPanel>
+                                                <ProgressBar Value="{Binding UsedFraction, Mode=OneWay}" Maximum="1" Height="4" Margin="24,4,0,0"
+                                                             Visibility="{Binding ShowCapacityBar, Converter={StaticResource BoolToVis}}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Expander>
+
+                        <Expander Header="Saved Searches" IsExpanded="False" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"
+                                  Visibility="{Binding SavedSearches.Count, Converter={StaticResource NullToVis}}">
+                            <ItemsControl ItemsSource="{Binding SavedSearches}" Margin="0,4,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource GhostButton}" HorizontalContentAlignment="Left" Padding="8,5" Margin="0,1"
+                                                Tag="{Binding}" ToolTip="{Binding Summary}" Click="OnSavedSearchClick">
+                                            <Button.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="Delete Saved Search" Tag="{Binding Id}" Click="OnDeleteSavedSearchClick" />
+                                                </ContextMenu>
+                                            </Button.ContextMenu>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Path Data="{StaticResource IconSearch}" Width="13" Height="13" Stretch="Uniform" Fill="{DynamicResource TextMutedBrush}" Margin="0,0,8,0" />
+                                                <TextBlock Text="{Binding Name}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Expander>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <GridSplitter x:Name="SidebarSplitter" Grid.Column="1" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch" Background="Transparent" />
+
+            <!-- CENTER FILE AREA (SINGLE OR DUAL PANE) -->
+            <Grid Grid.Column="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition x:Name="DualPaneSplitterCol" Width="0" />
+                    <ColumnDefinition x:Name="SecondaryPaneCol" Width="0" />
+                </Grid.ColumnDefinitions>
+
+                <views:FilePaneControl x:Name="PrimaryPaneControl"
+                                       DataContext="{Binding SelectedTab}"
+                                       MainViewModel="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
+                                       IsSecondaryPane="False" />
+
+                <GridSplitter x:Name="DualPaneSplitter" Grid.Column="1" Width="5" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                              Background="{DynamicResource BorderBrushSubtle}" Visibility="{Binding IsDualPaneOpen, Converter={StaticResource BoolToVis}}" />
+
+                <views:FilePaneControl x:Name="SecondaryPaneControl" Grid.Column="2"
+                                       DataContext="{Binding SecondaryPane}"
+                                       MainViewModel="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
+                                       IsSecondaryPane="True"
+                                       Visibility="{Binding DataContext.IsDualPaneOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}" />
+            </Grid>
+
+            <GridSplitter x:Name="PreviewSplitter" Grid.Column="3" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                          Background="Transparent" Visibility="{Binding IsPreviewPaneOpen, Converter={StaticResource BoolToVis}}" />
+
+            <!-- RIGHT PREVIEW PANE (safe formats only) -->
+            <Border x:Name="PreviewPane" Grid.Column="4" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1,0,0,0"
+                    Visibility="{Binding IsPreviewPaneOpen, Converter={StaticResource BoolToVis}}">
+                <Grid Margin="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <DockPanel Margin="0,0,0,8">
+                        <TextBlock Text="Preview" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Width="24" Height="24" Command="{Binding TogglePreviewCommand}" ToolTip="Close preview">
+                            <Path Data="{StaticResource IconClose}" Width="10" Height="10" Stretch="Uniform" Fill="{DynamicResource TextMutedBrush}" />
+                        </Button>
+                    </DockPanel>
+                    <StackPanel Grid.Row="1" Margin="0,0,0,10">
+                        <TextBlock Text="{Binding ActivePane.CurrentPreview.Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding ActivePane.CurrentPreview.MetadataSummary}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <Grid Grid.Row="2">
+                        <Image Source="{Binding ActivePane.CurrentPreview.ImageBytes, Converter={StaticResource BytesToImg}}" Stretch="Uniform"
+                               Visibility="{Binding ActivePane.CurrentPreview.ImageBytes, Converter={StaticResource NullToVis}}" />
+                        <TextBox Text="{Binding ActivePane.CurrentPreview.TextContent, Mode=OneWay}"
+                                 IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                 FontFamily="{StaticResource MonoFont}" FontSize="11.5"
+                                 BorderThickness="1"
+                                 Visibility="{Binding ActivePane.CurrentPreview.TextContent, Converter={StaticResource NullToVis}}" />
+                        <TextBlock Text="{Binding ActivePane.CurrentPreview.NoticeMessage}"
+                                   FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"
+                                   VerticalAlignment="Top" Margin="0,6,0,0"
+                                   Visibility="{Binding ActivePane.CurrentPreview.NoticeMessage, Converter={StaticResource NullToVis}}" />
+                    </Grid>
+                    <Button Grid.Row="3" Content="Open with Default App" Margin="0,10,0,0" Click="OnPreviewOpenClick"
+                            Visibility="{Binding ActivePane.CurrentPreview.FilePath, Converter={StaticResource NullToVis}}" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- OPERATIONS QUEUE PANEL -->
+        <Border Grid.Row="3" Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="0,1,0,0" Padding="10,6"
+                MaxHeight="150" Visibility="{Binding IsOperationsPanelVisible, Converter={StaticResource BoolToVis}}">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                    <TextBlock Text="File Operations" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" />
+                    <Button DockPanel.Dock="Right" Content="Clear Completed" Style="{StaticResource GhostButton}" FontSize="11.5" Padding="8,2" Click="OnClearCompletedOpsClick" />
+                </DockPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding ActiveOperations}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,3">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="220" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="70" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Summary}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0">
+                                        <ProgressBar Value="{Binding PercentComplete}" Maximum="100" Height="6" />
+                                        <TextBlock Text="{Binding CurrentItemName}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Text="{Binding PercentComplete, StringFormat={}{0:F0}%}" FontSize="11.5" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    <Button Grid.Column="3" Content="Cancel" Padding="8,2" FontSize="11.5" Tag="{Binding}" Click="OnCancelOperationClick"
+                                            IsEnabled="{Binding CanCancel}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- STATUS BAR -->
+        <Border Grid.Row="4" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="0,1,0,0" Padding="12,4">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Style="{StaticResource GhostButton}" Padding="6,1" FontSize="11.5" Click="OnToggleOpsPanelClick"
+                            ToolTip="Show or hide file operations panel" Content="Operations" />
+                    <Rectangle Width="1" Height="12" Fill="{DynamicResource BorderBrushSubtle}" Margin="8,0" />
+                    <TextBlock Text="{Binding ActivePane.SelectionSummaryText}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <TextBlock Text="{Binding ActivePane.ItemCount, StringFormat={}{0:N0} items}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Text="{Binding StatusMessage}" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

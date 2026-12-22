@@ -1,0 +1,16 @@
+<resources>
+    <color name="bg_app">#F5F6F8</color>
+    <color name="bg_surface">#FFFFFF</color>
+    <color name="bg_surface_elevated">#FAFBFD</color>
+    <color name="bg_input">#EEF1F5</color>
+    <color name="stroke_subtle">#DCE0E6</color>
+    <color name="text_primary">#1A1D21</color>
+    <color name="text_secondary">#4F5866</color>
+    <color name="text_muted">#737D8C</color>
+    <color name="accent_default">#2563EB</color>
+    <color name="accent_soft">#DBEAFE</color>
+    <color name="folder_amber">#D99B26</color>
+    <color name="danger">#DC2626</color>
+    <color name="warning">#D97706</color>
+    <color name="success">#059669</color>
+</resources>

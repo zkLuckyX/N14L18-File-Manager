@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>N14L18.App</RootNamespace>
+    <AssemblyName>N14L18</AssemblyName>
+    <ApplicationIcon>Assets\N14L18.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <StartupObject>N14L18.App.App</StartupObject>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\N14L18.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\N14L18.Core\N14L18.Core.csproj" />
+    <ProjectReference Include="..\N14L18.Services\N14L18.Services.csproj" />
+    <ProjectReference Include="..\N14L18.Windows\N14L18.Windows.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,2 @@
+-keep class com.n14l18.filemanager.core.** { *; }
+-dontwarn org.jetbrains.annotations.**

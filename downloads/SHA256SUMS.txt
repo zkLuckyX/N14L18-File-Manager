@@ -1,0 +1,4 @@
+3ea1f1a201e727c1e74f4e281e74bc60d5aaf95b651807d318af745545beec0b  artifacts/publish/win-x64/N14L18.exe
+628b3cd10aa04bb17840708814bb1451c43b5c68f840386cc0f5001e9f7a8d35  artifacts/portable/N14L18-1.0.0-win-x64-portable.zip
+d470fe6c42ead03c6f3c1e86045d59b851d800f4ef20a75d1ea2e75c6913a202  artifacts/installer/N14L18-1.0.0-win-x64-Setup.exe
+f0a1d516c33b85c03bcd8fce587064280b3fbfc28928e604871e0957e4419c61  artifacts/N14L18-1.0.0.apk
